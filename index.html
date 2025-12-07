@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>English Quiz Game</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    margin:0;
+    padding:0;
+    background:#e8e8e8;
+    text-align:center;
+  }
+
+  #gameBox {
+    width:92%;
+    max-width:650px;
+    margin:25px auto;
+    background:white;
+    padding:20px;
+    border-radius:12px;
+    box-shadow:0 0 14px #999;
+  }
+
+  button {
+    width:100%;
+    padding:14px;
+    margin:6px 0;
+    border:none;
+    border-radius:10px;
+    background:#4CAF50;
+    color:white;
+    font-size:18px;
+  }
+
+  button:hover { background:#45a049; }
+
+  #timer {
+    font-size:26px;
+    font-weight:bold;
+    color:#d90000;
+  }
+
+  #certificate {
+    display:none;
+    width:92%;
+    max-width:700px;
+    margin:25px auto;
+    padding:25px;
+    border:4px solid #c9a200;
+    border-radius:16px;
+    background:#fff8d6;
+    box-shadow:0 0 12px #444;
+  }
+
+  #certificate h1 {
+    font-size:36px;
+    color:#b8860b;
+  }
+
+  #certificate button {
+    width:auto;
+    background:#c99400;
+  }
+
+  #playerNameInput {
+    width:80%;
+    padding:10px;
+    font-size:18px;
+    margin:10px;
+    border-radius:8px;
+    border:1px solid #aaa;
+  }
+</style>
+</head>
+<body>
+
+<div id="gameBox">
+  <h2>English Quiz Game</h2>
+
+  <div id="nameSection">
+    <h3>Enter Your Name:</h3>
+    <input type="text" id="playerNameInput" placeholder="Your name">
+    <button onclick="startGame()">Start Game</button>
+  </div>
+
+  <div id="gameSection" style="display:none;">
+    <h3 id="level">Level 1</h3>
+    <div id="timer">Timer: 10</div>
+
+    <h3 id="question">Loading...</h3>
+    <div id="answers"></div>
+
+    <h3 id="scoreBoard">Score: 0</h3>
+  </div>
+</div>
+
+<!-- CERTIFICATE -->
+<div id="certificate">
+  <h1>Certificate of Achievement</h1>
+  <h2 id="certName"></h2>
+  <p style="font-size:20px;">
+    Congratulations! You successfully completed all 6 levels of the English Quiz Game.
+  </p>
+  <p style="font-size:24px;">🏆 You are an English Champion! 🏆</p>
+  <button onclick="window.print()">Print Certificate</button>
+</div>
+
+<script>
+// ------------------- QUESTION BANK -------------------
+const questionBank = [
+  {q:"Correct spelling:",options:["Enviroment","Enviornment","Environment","Envirnment"],answer:"Environment"},
+  {q:"Synonym of 'Brave':",options:["Coward","Fearless","Weak","Lazy"],answer:"Fearless"},
+  {q:"Antonym of 'Short':",options:["Small","Tall","Tiny","Wide"],answer:"Tall"},
+  {q:"Which is a noun?",options:["Run","Beautiful","Cat","Walk"],answer:"Cat"},
+  {q:"Choose the verb:",options:["Happy","Write","Blue","Tall"],answer:"Write"},
+  {q:"Plural of 'Goose':",options:["Gooses","Geese","Geeses","Goos"],answer:"Geese"},
+  {q:"Opposite of 'Begin':",options:["End","Open","Start","Begining"],answer:"End"},
+  {q:"Synonym of 'Smart':",options:["Intelligent","Dull","Slow","Weak"],answer:"Intelligent"},
+  {q:"Correct article: ___ elephant",options:["A","An","The","No article"],answer:"An"},
+  {q:"Opposite of 'Hot':",options:["Cold","Warm","Heat","Cool"],answer:"Cold"},
+  {q:"Choose adverb:",options:["Quickly","Quick","Speed","Fast"],answer:"Quickly"},
+  {q:"Which is a pronoun?",options:["She","Run","Book","Fast"],answer:"She"},
+  {q:"Correct spelling:",options:["Definately","Definitely","Definatly","Definitly"],answer:"Definitely"},
+  {q:"Synonym of 'Angry':",options:["Mad","Calm","Happy","Glad"],answer:"Mad"},
+  {q:"Correct tense: 'I ___ eating.'",options:["am","is","are","be"],answer:"am"},
+  {q:"Opposite of 'Up':",options:["Down","Above","Top","High"],answer:"Down"},
+  {q:"Synonym of 'Idea':",options:["Thought","Thing","Place","Noise"],answer:"Thought"},
+  {q:"Choose adjective:",options:["Tall","Walk","Dance","Run"],answer:"Tall"},
+  {q:"Which is a verb?",options:["Speak","Tall","Blue","Chair"],answer:"Speak"},
+  {q:"Opposite of 'Strong':",options:["Weak","Tall","Wide","Smart"],answer:"Weak"}
+];
+
+// ------------------- VARIABLES -------------------
+let playerName = "";
+let level = 1;
+let score = 0;
+let questionIndex = 0;
+let timer = 10;
+let interval;
+let levelQuestions = [];
+
+// ------------------- START GAME -------------------
+function startGame() {
+  playerName = document.getElementById("playerNameInput").value.trim();
+
+  if (playerName === "") {
+    alert("Please enter your name!");
+    return;
+  }
+
+  document.getElementById("nameSection").style.display = "none";
+  document.getElementById("gameSection").style.display = "block";
+
+  startLevel();
+}
+
+// ------------------- START NEW LEVEL -------------------
+function startLevel() {
+  levelQuestions = shuffle([...questionBank]).slice(0, 10);
+  questionIndex = 0;
+
+  document.getElementById("level").innerText = "Level " + level;
+  loadQuestion();
+  startTimer();
+}
+
+// ------------------- LOAD QUESTION -------------------
+function loadQuestion() {
+  let q = levelQuestions[questionIndex];
+  document.getElementById("question").innerText = q.q;
+
+  let div = document.getElementById("answers");
+  div.innerHTML = "";
+
+  shuffle([...q.options]).forEach(op => {
+    let btn = document.createElement("button");
+    btn.innerText = op;
+    btn.onclick = () => checkAnswer(op);
+    div.appendChild(btn);
+  });
+}
+
+// ------------------- TIMER -------------------
+function startTimer() {
+  timer = 20;
+  document.getElementById("timer").innerText = "Timer: " + timer;
+
+  clearInterval(interval);
+  interval = setInterval(() => {
+    timer--;
+    document.getElementById("timer").innerText = "Timer: " + timer;
+
+    if (timer <= 0) {
+      clearInterval(interval);
+      nextQuestion();
+    }
+  }, 1000);
+}
+
+// ------------------- CHECK ANSWER -------------------
+function checkAnswer(selected) {
+  if (selected === levelQuestions[questionIndex].answer) {
+    score++;
+    document.getElementById("scoreBoard").innerText = "Score: " + score;
+  }
+  nextQuestion();
+}
+
+// ------------------- NEXT QUESTION -------------------
+function nextQuestion() {
+  clearInterval(interval);
+  questionIndex++;
+
+  if (questionIndex >= 10) {
+    levelUp();
+  } else {
+    loadQuestion();
+    startTimer();
+  }
+}
+
+// ------------------- NEXT LEVEL -------------------
+function levelUp() {
+  if (level >= 6) {
+    showCertificate();
+  } else {
+    level++;
+    startLevel();
+  }
+}
+
+// ------------------- CERTIFICATE -------------------
+function showCertificate() {
+  document.getElementById("gameBox").style.display = "none";
+
+  document.getElementById("certificate").style.display = "block";
+  document.getElementById("certName").innerText =
+    playerName + ", you completed all 6 levels!";
+}
+
+// ------------------- SHUFFLE -------------------
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    let j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+</script>
+
+</body>
+</html>
